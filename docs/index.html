@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Formview — 3D model viewer</title>
+    <link rel="icon" href="mark.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <meta
+      name="description"
+      content="Open and inspect 3D models locally, adjust studio lighting and capture transparent PNGs."
+    />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'none'"
+    />
+  </head>
+  <body>
+    <header>
+      <div id="brand"><img src="mark.svg" alt="" width="34" height="34" />Formview</div>
+      <i class="sep"></i>
+      <button id="file" title="Model information" data-i="box">
+        <span id="filename">Rangefinder</span><small id="sample">Sample</small><i data-i="chevron-down"></i>
+      </button>
+      <div class="spacer"></div>
+      <button id="help" title="Help & formats" data-i="circle-help"></button><i class="sep"></i>
+      <button id="capture" data-i="camera" title="Save PNG"><span>Snapshot</span></button>
+      <div class="open">
+        <button id="open" data-i="upload">Open model</button
+        ><button id="more" title="More ways to open" data-i="chevron-down"></button>
+      </div>
+      <input id="files" type="file" multiple hidden /><input
+        id="folder"
+        type="file"
+        multiple
+        webkitdirectory
+        hidden
+      />
+    </header>
+    <main>
+      <section id="stage" aria-label="3D viewport">
+        <canvas
+          id="view"
+          tabindex="0"
+          aria-label="Orbit with drag or arrow keys, zoom with scroll or plus and minus"
+        ></canvas>
+        <button id="projection" class="float" data-i="box">
+          <span>Perspective</span><i data-i="chevron-down"></i>
+        </button>
+        <canvas id="axes" width="204" height="204" aria-label="View axes"></canvas>
+        <button id="show" class="float" title="Show inspector" data-i="panel-right-open"></button>
+        <div id="dock" class="float">
+          <button id="fit" title="Fit model (F)" data-i="scan"></button
+          ><button id="turn" title="Auto-rotate (R)" data-i="rotate-3d"></button>
+          <i class="sep"></i>
+          <button data-mode="material" title="Original materials" aria-pressed="true">
+            <svg viewBox="0 0 24 24">
+              <defs>
+                <linearGradient id="orb" x2=".65" y2="1">
+                  <stop stop-color="#fff" />
+                  <stop offset=".45" stop-color="#997aff" />
+                  <stop offset="1" stop-color="#38159e" />
+                </linearGradient>
+              </defs>
+              <circle cx="12" cy="12" r="10" fill="url(#orb)" stroke="none" />
+            </svg>
+          </button>
+          <button data-mode="solid" title="Solid shading" data-i="box"></button>
+          <button data-mode="wire" title="Wireframe" data-i="wire"></button><i class="sep"></i>
+          <button id="grid" title="Floor grid (G)" data-i="grid" aria-pressed="true"></button>
+          <button id="expand" title="Fullscreen" data-i="maximize"></button>
+        </div>
+        <div id="playback" hidden>
+          <button id="play" title="Play animation" data-i="play"></button
+          ><select id="clips" aria-label="Animation"></select>
+        </div>
+        <div id="notice" role="status" hidden></div>
+        <div id="drop" hidden>
+          <i data-i="upload"></i>Drop your model here<span>Include any textures and related files</span>
+        </div>
+      </section>
+      <aside>
+        <div class="row heading">
+          <h1>Inspector</h1>
+          <button id="hide" data-i="panel-right-close" title="Hide inspector"></button>
+        </div>
+        <details open>
+          <summary data-i="shapes">Model</summary>
+          <div class="row">Vertices<b id="verts">—</b></div>
+          <div class="row">Triangles<b id="tris">—</b></div>
+          <div class="row">
+            Materials<button id="mats" title="Inspect materials">
+              <b id="count">—</b><i data-i="chevron-right"></i>
+            </button>
+          </div>
+        </details>
+        <details open>
+          <summary data-i="sun">Lighting</summary>
+          <button id="env" class="field">
+            <i class="ball"></i><span>Studio</span><i data-i="chevron-down"></i>
+          </button>
+          <label class="row" for="exposure">Exposure<output id="ex"></output></label>
+          <input id="exposure" type="range" min="0" max="250" value="100" aria-label="Exposure" />
+          <label class="row" for="angle">Rotation<output id="deg"></output></label>
+          <input id="angle" type="range" min="0" max="360" value="0" aria-label="Light rotation" />
+        </details>
+        <details open>
+          <summary data-i="image">Scene</summary>
+          <div class="row">Background</div>
+          <div id="colors"></div>
+          <div class="row">
+            Contact shadow<button
+              class="switch"
+              id="shadow"
+              aria-pressed="true"
+              aria-label="Contact shadow"
+            ></button>
+          </div>
+          <div class="row">
+            Auto-rotate<button
+              class="switch"
+              id="spin"
+              aria-pressed="false"
+              aria-label="Auto-rotate"
+            ></button>
+          </div>
+        </details>
+        <button id="reset" data-i="rotate-ccw">Reset view</button>
+      </aside>
+    </main>
+    <footer>
+      <span data-i="shield-check">Local only</span><i class="sep"></i><span id="status">Ready</span>
+      <div class="spacer"></div>
+      <span data-i="mouse">Drag to orbit</span><span data-i="hand">Shift + drag to pan</span
+      ><span data-i="zoom-in">Scroll to zoom</span
+      ><button data-i="keyboard" id="shortcuts" title="Shortcuts"></button>
+    </footer>
+    <div id="menu" class="float" hidden></div>
+    <dialog>
+      <div class="row">
+        <h2></h2>
+        <button id="close" title="Close" data-i="x"></button>
+      </div>
+      <div id="body"></div>
+    </dialog>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
